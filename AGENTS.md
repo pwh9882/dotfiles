@@ -36,6 +36,7 @@ dotfiles/
 │   │   └── lua/plugins/*.lua  # 플러그인 설정 (대부분 비활성 템플릿)
 │   ├── starship.toml          # Starship 프롬프트 (Catppuccin Mocha)
 │   ├── karabiner/             # 키보드 리매핑 (Caps Lock→F17, HJKL→방향키)
+│   ├── rex/                   # Rex 멀티플렉서 (macOS만 링크; prefix Ctrl+B, Ctrl+B s 세션 선택 창)
 │   ├── zed/                   # Zed 에디터 (SSH 원격, AI 어시스턴트)
 │   ├── fish/                  # Fish 셸 (최소 설정)
 │   └── neofetch/              # 시스템 정보 표시

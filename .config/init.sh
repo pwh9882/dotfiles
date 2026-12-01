@@ -9,7 +9,8 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 
 DIRS=(wezterm nvim fish neofetch ghostty)
 if [[ "$(uname -s)" == "Darwin" ]]; then
-  DIRS+=(karabiner)
+  # rex: its init.lua calls the CLI inside the Mac app bundle.
+  DIRS+=(karabiner rex)
 fi
 
 # ---- Starship config selection ----
