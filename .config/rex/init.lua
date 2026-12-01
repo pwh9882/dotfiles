@@ -35,9 +35,12 @@
 --     alternate Navigate Back and Forward, and jumps made by cmd+N or the
 --     chooser are remembered, since W3's stepping fills the app's history
 --     with the sessions in between. Replace with a last-place action if added.
--- W6  Known issue, not worked around: with vertical tabs, client.tab.goto
+-- W6  alt+1-9 = tab N in this session. With vertical tabs, client.tab.goto
 --     counts tabs across the whole sidebar, not the current session
---     (1569858749743505570, active). alt+1-9 uses it.
+--     (1569858749743505570, active). So tab N comes from session.view: this
+--     Mac's tab opens with session.select, and a host's tab is reached by
+--     queueing client.tab.next/previous from the current tab (W3's limit).
+--     Go back to client.tab.goto once it counts within the session.
 --
 -- Gotchas found while writing this file:
 -- * "shift+tab" in a binding didn't match (macOS types a backtab); a
@@ -245,9 +248,40 @@ rex.action{
     go_to_index(ctx, list, last_local, args.index)
   end,
 }
--- W6: with vertical tabs, client.tab.goto counts the whole sidebar (known issue).
+-- WORKAROUND(W6): tab N of the current session, in session.view order.
+rex.action{
+  name = "goto_tab",
+  title = "Go to Tab in This Session",
+  args = { index = "integer" },
+  run = function(ctx, args)
+    if not ctx.session_id then return end
+    local api = ctx.server and rex.server(ctx.server) or rex
+    local view = api.call("session.view", { session_id = ctx.session_id })
+    local windows = view and view.windows or {}
+    local target = windows[args.index]
+    if not target then return end
+    if not ctx.server then
+      rex.client.queue("session.select", { session_id = ctx.session_id, window_id = target.window_id })
+      return
+    end
+    -- A host's tab: step from the tab holding the pane the key came from.
+    local current
+    if ctx.block_id then
+      local b = api.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })
+      current = b and b.block and b.block.window_id
+    end
+    current = current or view.active_window_id
+    for i, w in ipairs(windows) do
+      if w.window_id == current then
+        local step = args.index > i and "client.tab.next" or "client.tab.previous"
+        for _ = 1, math.abs(args.index - i) do rex.client.queue(step) end
+        return
+      end
+    end
+  end,
+}
 for i = 1, 9 do
-  rex.bind("alt+" .. i, "client.tab.goto", { index = i })
+  rex.bind("alt+" .. i, "goto_tab", { index = i })
   rex.bind("cmd+" .. i, "goto_session", { index = i })
 end
 
