@@ -49,6 +49,42 @@
 -- * rex.server(label).call doesn't fill in session_id; block methods there
 --   go through call("block.method", { session_id = ..., ... }).
 
+-- Hosts. Every Mac that links this file declares the same hosts, minus
+-- itself, so macbook and wini reach each other and the ddps servers.
+-- Labels match the names the Mac app stores, so where the app already has
+-- a host the declaration is skipped with a warning instead of doubling it.
+-- Endpoints are SSH aliases: each machine's ~/.ssh/config supplies the
+-- address and key (on wini, macbook and ddps4 go through the Bitwarden SSH
+-- agent). The machine is read from ~/.config/llm-wiki/instance-id, the
+-- identity `llm-instance` prints.
+-- The Mac app doesn't show declared hosts (feedback 1568288235757637672,
+-- accepted), and a host stored under the same label by the app or
+-- `rex hosts add` wins over the declaration. The CLI, rex.servers() and the
+-- ctrl+b s chooser see them all. Add a host in the app too to see it there.
+do
+  local function this_machine()
+    local f = io.open((os.getenv("HOME") or "") .. "/.config/llm-wiki/instance-id")
+    if not f then return nil end
+    local id = f:read("*l")
+    f:close()
+    return id
+  end
+  local me = this_machine()
+  local hosts = {
+    { label = "macbook", endpoint = "ssh://macbook", machine = "woohyeok-macbookpro", icon = "laptopcomputer" },
+    { label = "wini-ts", endpoint = "ssh://wini-ts", machine = "wini", icon = "macmini" },
+    { label = "ddps1", endpoint = "ssh://ddps1", machine = "ddps-srv-1", icon = "server.rack" },
+    { label = "ts-ddps", endpoint = "ssh://ts-ddps", machine = "ddps-srv-2", icon = "server.rack" },
+    { label = "ddps3", endpoint = "ssh://ddps3", machine = "ddps-srv-3", icon = "server.rack" },
+    { label = "ddps4", endpoint = "ssh://ddps4", machine = "ddps-srv-4", icon = "server.rack" },
+  }
+  for _, h in ipairs(hosts) do
+    if h.machine ~= me then
+      rex.host{ label = h.label, endpoint = h.endpoint, icon = h.icon }
+    end
+  end
+end
+
 -- WORKAROUND(W1): bind keys by physical position so they work with the Korean input source.
 -- With Korean on, s types ㄴ and ` types ₩, so a binding written as "ctrl+b>s"
 -- would not match. Every rex.bind below goes through this: each letter,
