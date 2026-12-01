@@ -1,6 +1,52 @@
--- Rex config migrated from tmux, Ghostty and iTerm2.
+-- Rex config migrated from tmux, Ghostty, WezTerm and iTerm2.
+--
+-- WORKAROUNDS. Parts of this file stand in for things Rex (0.1.0-preview.38,
+-- server API 24) can't do yet. Each is tagged WORKAROUND(Wn) where it lives;
+-- grep for the tag. Numbers are Rex Beta Discord feedback IDs (search them
+-- with the superlogical community MCP). When Rex ships the feature, replace
+-- the workaround with it.
+--
+-- W1  Korean input source. Rex matches a key by the character the layout
+--     types, so with Korean on, s is ㄴ and ctrl+b>s never matches. A wrapper
+--     rewrites every rex.bind key to its physical name ([KeyS]). No feedback
+--     filed. Remove it if Rex matches keys by position under input methods.
+-- W2  tmux bind -r. Rex has no repeat timer, so repeatable bindings also live
+--     in an exclusive "repeat" mode (ctrl+b r, leave with enter or esc).
+--     Feedback 1566495294747844798 (active). Use a repeat option if added.
+-- W3  cmd+1-9 = session N across hosts. No built-in "go to session N"
+--     (1569663751580422165, active), and session.select only finds this
+--     Mac's sessions (1564771883998650438 active; 1575877407540383824
+--     deferred: a host argument for session.select). So a host's session is
+--     reached by queueing session.next/previous one step at a time, and from
+--     a host's session the local list is read with the rex CLI, because
+--     rex.server() can't reach the local server there. Replace the stepping
+--     with session.select once it takes a host.
+-- W4  ctrl+b s chooser. Rex's pickers (rex.ui.pick) are flat and send typed
+--     keys to their filter, so a tmux choose-tree is drawn in a floating pane
+--     and driven by the exclusive key mode "choose". A key mode always shows
+--     a hint popup (1564056474735616010 accepted, 1572293957000630444,
+--     1567958864954007572), so the mode binds as few keys as it can. When a
+--     mode can hide its popup (e.g. rex.mode(name, { hints = false })), turn
+--     it off and re-add arrows and digits.
+-- W5  ctrl+b tab = last place, across hosts. There is no last-tab or
+--     last-session action (asked for in 1560580339947020288, which shipped
+--     Navigate Back/Forward instead), and focus moved by server-side Lua is
+--     not drawn by the app (1576516966078750861, active). So presses
+--     alternate Navigate Back and Forward, and jumps made by cmd+N or the
+--     chooser are remembered, since W3's stepping fills the app's history
+--     with the sessions in between. Replace with a last-place action if added.
+-- W6  Known issue, not worked around: with vertical tabs, client.tab.goto
+--     counts tabs across the whole sidebar, not the current session
+--     (1569858749743505570, active). alt+1-9 uses it.
+--
+-- Gotchas found while writing this file:
+-- * "shift+tab" in a binding didn't match (macOS types a backtab); a
+--   physical "shift+[Tab]" did.
+-- * rex.log output doesn't appear in `rex server logs`.
+-- * rex.server(label).call doesn't fill in session_id; block methods there
+--   go through call("block.method", { session_id = ..., ... }).
 
--- Bind keys by physical position so they work with the Korean input source.
+-- WORKAROUND(W1): bind keys by physical position so they work with the Korean input source.
 -- With Korean on, s types ㄴ and ` types ₩, so a binding written as "ctrl+b>s"
 -- would not match. Every rex.bind below goes through this: each letter,
 -- digit or punctuation key becomes its US-layout name in brackets, such as
@@ -33,6 +79,7 @@ do
 end
 
 -- tmux (~/.config/tmux/tmux.conf), prefix ctrl+b
+-- WORKAROUND(W2): "repeat" mode stands in for tmux bind -r.
 rex.mode("repeat", { exclusive = true })
 rex.bind("ctrl+b>r", "client.mode.enter", { name = "repeat" })
 rex.bind("repeat/enter", "client.mode.exit")
@@ -117,7 +164,7 @@ rex.bind("`", "pane.send_key", { key = "`" })
 -- Session N counts across the sidebar: this Mac's sessions first, then each
 -- SSH host's sessions in the order the app lists the hosts.
 --
--- Why it is built this way:
+-- WORKAROUND(W3). Why it is built this way:
 -- * In a host's session, ctx.server names that host and rex.call goes there,
 --   and the local server is not reachable through rex.server(). The local
 --   list is then read with the rex CLI.
@@ -165,6 +212,7 @@ end
 local last_jump = nil
 local function place_of(server, session) return (server or "local") .. "|" .. tostring(session) end
 
+-- WORKAROUND(W3): a host's session is reached by stepping.
 local function go_to_index(ctx, list, last_local, index)
   local target = list[index]
   if not target then return end
@@ -197,6 +245,7 @@ rex.action{
     go_to_index(ctx, list, last_local, args.index)
   end,
 }
+-- W6: with vertical tabs, client.tab.goto counts the whole sidebar (known issue).
 for i = 1, 9 do
   rex.bind("alt+" .. i, "client.tab.goto", { index = i })
   rex.bind("cmd+" .. i, "goto_session", { index = i })
@@ -230,7 +279,7 @@ if ! "$2" -S "$3" config reload; then printf '\nReload failed. Press Enter to cl
   end,
 }
 
--- tmux last-window / switch-client -l (prefix Tab), across tabs, sessions and
+-- WORKAROUND(W5). tmux last-window / switch-client -l (prefix Tab), across tabs, sessions and
 -- hosts: toggle between where you are and where you were before. The app's
 -- Navigate Back/Forward history spans panes, tabs, sessions and hosts, but
 -- Back alone keeps going further back, so presses alternate Back and Forward
@@ -345,7 +394,7 @@ rex.action{
   run = function(ctx, args) pick_with_palette(ctx) end,
 }
 
--- tmux-style chooser (prefix s), like ssht + tmux choose-tree -Z.
+-- WORKAROUND(W4). tmux-style chooser (prefix s), like ssht + tmux choose-tree -Z.
 -- A floating pane lists hosts > sessions > tabs, with a preview of the tabs
 -- under the cursor below it. Only the current host starts expanded. Keys go
 -- to the exclusive key mode "choose", one short action per key, so nothing
