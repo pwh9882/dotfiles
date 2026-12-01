@@ -867,10 +867,13 @@ local function chooser_key(key, n)
   local rows = chooser_rows(st)
   local row = rows[st.cursor]
 
-  if key == "down" then
-    st.cursor = math.min(st.cursor + 1, #rows)
-  elseif key == "up" then
-    st.cursor = math.max(st.cursor - 1, 1)
+  if key == "down" or key == "up" then
+    -- Wrap around at either end, as tmux choose-tree does.
+    if key == "down" then st.cursor = st.cursor % #rows + 1
+    else st.cursor = (st.cursor - 2) % #rows + 1 end
+    -- Landing on a collapsed host opens it, so its sessions show at once.
+    local landed = rows[st.cursor]
+    if landed and landed.kind == "host" then st.expanded[host_key(landed.host)] = true end
   elseif key == "expand" and row then
     if row.kind == "host" then
       st.expanded[host_key(row.host)] = true
