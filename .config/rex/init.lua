@@ -242,6 +242,30 @@ local function all_sessions(ctx)
   return list, last_local
 end
 
+-- Session names carry their cmd+N number, as in "(2) Vivace". plain_label
+-- drops it; renumber_sessions puts the current number back on each session
+-- whose name doesn't have it yet (new sessions, reordering, agents renaming).
+local NUMBER_PREFIX = "^%(%d%d?%d?%)%s+"
+local function plain_label(label)
+  return ((label or ""):gsub(NUMBER_PREFIX, ""))
+end
+local function renumber_sessions(ctx, list)
+  for i, e in ipairs(list) do
+    local want = "(" .. i .. ") " .. plain_label(e.label)
+    if want ~= e.label then
+      local args = { session_id = e.id, label = want }
+      if e.server then
+        rex.server(e.server).call("session.set_label", args)
+      elseif not ctx.server then
+        rex.call("session.set_label", args)
+      else -- in a host's session the local server is reached through the CLI (W3)
+        rex.exec({ REX_CLI, "-S", LOCAL_SOCKET, "api", "call", "session.set_label", rex.json.encode(args) }, { timeout = 5 })
+      end
+      e.label = want
+    end
+  end
+end
+
 local function is_current(ctx, e)
   return ctx.session_id ~= nil and e.id == ctx.session_id and e.server == ctx.server
 end
@@ -281,9 +305,17 @@ rex.action{
   args = { index = "integer" },
   run = function(ctx, args)
     local list, last_local = all_sessions(ctx)
+    renumber_sessions(ctx, list)
     go_to_index(ctx, list, last_local, args.index)
   end,
 }
+
+rex.action{
+  name = "renumber_sessions",
+  title = "Number Session Names",
+  run = function(ctx, args) renumber_sessions(ctx, (all_sessions(ctx))) end,
+}
+rex.bind("ctrl+b>shift+n", "renumber_sessions")
 -- WORKAROUND(W6): tab N of the current session, in session.view order.
 rex.action{
   name = "goto_tab",
@@ -394,6 +426,68 @@ rex.action{
   end,
 }
 
+-- Option+` toggles btop in a floating pane over the current tab, like
+-- tmux/tmux.conf.local (M-`). It opens at 80% of the window (tmux used 60%),
+-- and closing it remembers its size and place. The place is kept in a state
+-- file, so it survives config reloads and Rex restarts, as tmux kept it for
+-- the life of its server. In a host's session btop runs on that host.
+local BTOP_DEFAULT_BOUNDS = { 0.1, 0.1, 0.8, 0.8 }
+local BTOP_STATE_FILE = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state"))
+  .. "/rex/btop-bounds"
+local function read_btop_bounds()
+  local f = io.open(BTOP_STATE_FILE, "r")
+  if not f then return nil end
+  local text = f:read("*a"); f:close()
+  local b = { text:match("^%s*([%d.]+)%s+([%d.]+)%s+([%d.]+)%s+([%d.]+)") }
+  for i = 1, 4 do b[i] = tonumber(b[i]) end
+  if #b == 4 and b[3] > 0 and b[4] > 0 then return b end
+end
+local function save_btop_bounds(b)
+  -- os.execute isn't available in Rex's Lua, so the directory is made with rex.exec.
+  rex.exec({ "mkdir", "-p", (BTOP_STATE_FILE:gsub("/[^/]+$", "")) })
+  local f = io.open(BTOP_STATE_FILE, "w")
+  if f then f:write(table.concat(b, " "), "\n"); f:close() end
+end
+local btop_bounds = read_btop_bounds()
+rex.action{
+  name = "toggle_btop",
+  title = "Toggle btop",
+  run = function(ctx, args)
+    if not ctx.session_id then return end
+    local api = ctx.server and rex.server(ctx.server) or rex
+    local view = api.call("session.view", { session_id = ctx.session_id })
+    if not view then return end
+    local window_id
+    if ctx.block_id then
+      local b = api.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })
+      window_id = b and b.block and b.block.window_id
+    end
+    window_id = window_id or view.active_window_id
+    for _, w in ipairs(view.windows or {}) do
+      if w.window_id == window_id then
+        for _, layer in ipairs(w.layers or {}) do
+          for _, blk in ipairs(layer.kind == "floating" and layer.blocks or {}) do
+            if blk.label == "btop" then
+              btop_bounds = layer.bounds
+              save_btop_bounds(btop_bounds)
+              api.call("session.close_layer", { session_id = ctx.session_id, layer_id = layer.layer_id })
+              return
+            end
+          end
+        end
+      end
+    end
+    api.call("session.new_layer", {
+      session_id = ctx.session_id, window_id = window_id,
+      bounds = btop_bounds or BTOP_DEFAULT_BOUNDS, focus = true,
+      layout = { block = {
+        flavor = "com.superlogical.terminal.shell", label = "btop", options = { command = { "btop" } },
+      } },
+    })
+  end,
+}
+rex.bind("alt+`", "toggle_btop")
+
 -- Hosts in sidebar order: false stands for this Mac.
 local function known_hosts()
   local hosts, seen = { false }, {}
@@ -422,7 +516,7 @@ local function pick_with_palette(ctx)
       if e.server == host then
         table.insert(items, {
           id = tostring(i),
-          title = e.label or e.id,
+          title = plain_label(e.label or e.id),
           icon = "terminal",
           detail = is_current(ctx, e) and "현재" or (i <= 9 and ("⌘" .. i) or nil),
         })
@@ -723,7 +817,7 @@ local function row_segments(st, row)
     return {
       { "  (" .. i .. ") ", "" },
       { sign, "\27[32m" },
-      { " " .. (e.label or e.id) .. ": 탭 " .. #tabs .. "개", "" },
+      { " " .. plain_label(e.label or e.id) .. ": 탭 " .. #tabs .. "개", "" },
       { is_current(st.ctx, e) and " (현재)" or "", "\27[33m" },
     }
   else
@@ -769,13 +863,13 @@ local function preview_lines(st, row, w, h)
   if row and row.kind ~= "host" then
     local info, e = ensure_full(st, row.index), st.list[row.index]
     if row.kind == "session" then
-      title = (e.label or e.id) .. " (view: preview)"
+      title = plain_label(e.label or e.id) .. " (view: preview)"
       for t, tab in ipairs(info.tabs) do
         if t <= 6 then table.insert(cols, { label = t .. ":" .. tab.name, tail = tab.tail }) end
       end
     elseif info.tabs[row.tab] then
       local tab = info.tabs[row.tab]
-      title = (e.label or e.id) .. " › " .. tab.name
+      title = plain_label(e.label or e.id) .. " › " .. tab.name
       cols = { { label = row.tab .. ":" .. tab.name, tail = tab.tail } }
     end
   elseif row then
@@ -958,6 +1052,7 @@ rex.action{
       return pick_with_palette(ctx)
     end
     local list, last_local = all_sessions(ctx)
+    renumber_sessions(ctx, list)
     local st = {
       ctx = ctx, server = ctx.server, session_id = ctx.session_id,
       list = list, last_local = last_local, hosts = known_hosts(),
