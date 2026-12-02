@@ -4,7 +4,40 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Korean grave → backtick outside WezTerm and Rex (they send literal text directly)",
+                        "description": "Option+` → Ctrl+Option+` in Rex (Rex's btop toggle), so the Korean-backtick Option+` below still types a backtick",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "grave_accent_and_tilde",
+                                    "modifiers": {
+                                        "mandatory": [
+                                            "option"
+                                        ]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "grave_accent_and_tilde",
+                                        "modifiers": [
+                                            "left_option",
+                                            "left_control"
+                                        ]
+                                    }
+                                ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": [
+                                            "^com\\.superlogical\\.rex$"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Korean grave → backtick outside WezTerm (WezTerm sends literal text directly)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -34,8 +67,7 @@
                                     {
                                         "type": "frontmost_application_unless",
                                         "bundle_identifiers": [
-                                            "^com\\.github\\.wez\\.wezterm$",
-                                            "^com\\.superlogical\\.rex$"
+                                            "^com\\.github\\.wez\\.wezterm$"
                                         ]
                                     }
                                 ]
@@ -934,7 +966,40 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Korean grave → backtick outside WezTerm and Rex (they send literal text directly)",
+                        "description": "Option+` → Ctrl+Option+` in Rex (Rex's btop toggle), so the Korean-backtick Option+` below still types a backtick",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "grave_accent_and_tilde",
+                                    "modifiers": {
+                                        "mandatory": [
+                                            "option"
+                                        ]
+                                    }
+                                },
+                                "to": [
+                                    {
+                                        "key_code": "grave_accent_and_tilde",
+                                        "modifiers": [
+                                            "left_option",
+                                            "left_control"
+                                        ]
+                                    }
+                                ],
+                                "conditions": [
+                                    {
+                                        "type": "frontmost_application_if",
+                                        "bundle_identifiers": [
+                                            "^com\\.superlogical\\.rex$"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "description": "Korean grave → backtick outside WezTerm (WezTerm sends literal text directly)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -964,8 +1029,7 @@
                                     {
                                         "type": "frontmost_application_unless",
                                         "bundle_identifiers": [
-                                            "^com\\.github\\.wez\\.wezterm$",
-                                            "^com\\.superlogical\\.rex$"
+                                            "^com\\.github\\.wez\\.wezterm$"
                                         ]
                                     }
                                 ]

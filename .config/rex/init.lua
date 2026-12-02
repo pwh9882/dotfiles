@@ -198,7 +198,6 @@ rex.bind("resize_panes/k", "pane.resize", { amount = 3, direction = "up" })
 rex.bind("resize_panes/h", "pane.resize", { amount = 3, direction = "left" })
 rex.bind("resize_panes/l", "pane.resize", { amount = 3, direction = "right" })
 rex.bind("`", "pane.send_key", { key = "`" })
-
 -- Tabs and sessions by number: alt+N = tab N in this session, cmd+N = session N
 -- Session N counts across the sidebar: this Mac's sessions first, then each
 -- SSH host's sessions in the order the app lists the hosts.
@@ -426,7 +425,7 @@ rex.action{
   end,
 }
 
--- Option+` toggles btop in a floating pane over the current tab, like
+-- Option+` (see the binding below) toggles btop in a floating pane over the current tab, like
 -- tmux/tmux.conf.local (M-`). It opens at 80% of the window (tmux used 60%),
 -- and closing it remembers its size and place. The place is kept in a state
 -- file, so it survives config reloads and Rex restarts, as tmux kept it for
@@ -486,7 +485,12 @@ rex.action{
     })
   end,
 }
-rex.bind("alt+`", "toggle_btop")
+-- The key you press is Option+`; Karabiner turns it into Ctrl+Option+` in Rex
+-- (.config/karabiner, "Option+` → Ctrl+Option+` in Rex"). With the Korean
+-- input source Karabiner turns the bare backtick key into Option+`, which the
+-- input method types as a backtick, even in the middle of a syllable. So
+-- Option+` itself must stay unbound here, or Korean backticks open btop.
+rex.bind("ctrl+alt+`", "toggle_btop")
 
 -- Hosts in sidebar order: false stands for this Mac.
 local function known_hosts()
