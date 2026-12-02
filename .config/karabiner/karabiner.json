@@ -4,7 +4,7 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Korean grave → backtick outside WezTerm (WezTerm sends literal text directly)",
+                        "description": "Korean grave → backtick outside WezTerm and Rex (they send literal text directly)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -34,7 +34,8 @@
                                     {
                                         "type": "frontmost_application_unless",
                                         "bundle_identifiers": [
-                                            "^com\\.github\\.wez\\.wezterm$"
+                                            "^com\\.github\\.wez\\.wezterm$",
+                                            "^com\\.superlogical\\.rex$"
                                         ]
                                     }
                                 ]
@@ -933,7 +934,7 @@
             "complex_modifications": {
                 "rules": [
                     {
-                        "description": "Korean grave → backtick outside WezTerm (WezTerm sends literal text directly)",
+                        "description": "Korean grave → backtick outside WezTerm and Rex (they send literal text directly)",
                         "manipulators": [
                             {
                                 "type": "basic",
@@ -963,7 +964,8 @@
                                     {
                                         "type": "frontmost_application_unless",
                                         "bundle_identifiers": [
-                                            "^com\\.github\\.wez\\.wezterm$"
+                                            "^com\\.github\\.wez\\.wezterm$",
+                                            "^com\\.superlogical\\.rex$"
                                         ]
                                     }
                                 ]
