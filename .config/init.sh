@@ -138,7 +138,8 @@ echo "📦 Setting up .config..."
 
 # ---- Install fonts (macOS only — WSL/Linux fonts are managed by the host terminal) ----
 if [[ "$OSTYPE" == "darwin"* ]] && command -v brew &>/dev/null; then
-  BREW_CASKS=(font-jetbrains-mono-nerd-font)
+  # font-d2coding: the Korean fallback font the Ghostty and Rex settings name.
+  BREW_CASKS=(font-jetbrains-mono-nerd-font font-d2coding)
   for cask in "${BREW_CASKS[@]}"; do
     if ! brew list --cask "$cask" &>/dev/null; then
       echo "  ⬇️  Installing $cask..."
