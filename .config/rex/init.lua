@@ -77,6 +77,7 @@ do
     { label = "ts-ddps", endpoint = "ssh://ts-ddps", machine = "ddps-srv-2", icon = "server.rack" },
     { label = "ddps3", endpoint = "ssh://ddps3", machine = "ddps-srv-3", icon = "server.rack" },
     { label = "ddps4", endpoint = "ssh://ddps4", machine = "ddps-srv-4", icon = "server.rack" },
+    { label = "spark-ddps", endpoint = "ssh://spark-ddps", machine = "ddps-spark-1", icon = "server.rack" },
   }
   for _, h in ipairs(hosts) do
     if h.machine ~= me then
